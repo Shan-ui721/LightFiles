@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>轻管理 LightFiles</title>
+<style>
+:root{
+  --tx:#EFF2F8; --tx2:#98A2B4; --tx3:#5E6878;
+  --p1:#3B7BFF; --p2:#8A5BFF; --line:rgba(255,255,255,.12);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:#07080B;
+  background-image:
+    radial-gradient(420px 420px at 8% 3%, rgba(59,123,255,.42), transparent 64%),
+    radial-gradient(380px 380px at 95% 14%, rgba(138,91,255,.36), transparent 62%),
+    radial-gradient(460px 460px at 16% 52%, rgba(40,200,175,.22), transparent 66%),
+    radial-gradient(420px 420px at 90% 80%, rgba(255,110,180,.20), transparent 64%);
+  background-attachment:fixed;
+  color:var(--tx);overflow:hidden;
+  font-family:-apple-system,"PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.glass{background:rgba(24,27,36,.55);border:1px solid var(--line);border-radius:18px}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass{background:rgba(255,255,255,.065);
+    -webkit-backdrop-filter:blur(26px) saturate(165%);
+    backdrop-filter:blur(26px) saturate(165%)}
+}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+
+header{margin:14px 14px 0;padding:11px 13px;flex:0 0 auto;
+  display:flex;align-items:center;gap:10px}
+header .up{width:36px;height:36px;flex:0 0 auto;border:0;border-radius:11px;
+  background:rgba(255,255,255,.08);color:#C8D2E4;font-size:20px;line-height:1;
+  display:flex;align-items:center;justify-content:center}
+header .up:disabled{opacity:.28}
+header .up:active{background:rgba(255,255,255,.14)}
+header .pt{flex:1;min-width:0;font-size:12.5px;color:#C3CBDA;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;letter-spacing:.2px}
+header .rf{width:36px;height:36px;flex:0 0 auto;border:0;border-radius:11px;
+  background:rgba(255,255,255,.08);color:#C8D2E4;font-size:16px}
+
+.usage{margin:9px 14px 0;padding:12px 14px;flex:0 0 auto}
+.ubar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.ubar i{display:block;height:100%;border-radius:3px;
+  background:linear-gradient(90deg,var(--p1),var(--p2));width:0;transition:width .5s}
+.utx{display:flex;justify-content:space-between;margin-top:8px;
+  font-size:10.5px;color:var(--tx3);letter-spacing:.3px}
+
+.wrap{flex:1;overflow-y:auto;padding:10px 14px 8px;-webkit-overflow-scrolling:touch}
+.fi{display:flex;align-items:center;gap:12px;padding:11px 12px;margin-bottom:7px;
+  border-radius:15px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.07);transition:transform .14s,background .18s}
+.fi:active{transform:scale(.985);background:rgba(255,255,255,.1)}
+.fi .ic{width:38px;height:38px;flex:0 0 auto;border-radius:11px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;color:#fff;letter-spacing:.3px}
+.fi .mn{flex:1;min-width:0}
+.fi .mn b{display:block;font-size:13.5px;font-weight:600;color:#DDE4EF;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fi .mn span{display:block;font-size:10.5px;color:var(--tx3);margin-top:3px}
+.fi .sz{flex:0 0 auto;font-size:10.5px;color:var(--tx3);
+  font-variant-numeric:tabular-nums}
+
+.t-dir{background:linear-gradient(135deg,#4A86FF,#3A63C8)}
+.t-img{background:linear-gradient(135deg,#3DDC97,#22A877)}
+.t-vid{background:linear-gradient(135deg,#A262FF,#7B57FF)}
+.t-aud{background:linear-gradient(135deg,#2EC4A6,#1E9B84)}
+.t-apk{background:linear-gradient(135deg,#F0954A,#D06A2A)}
+.t-zip{background:linear-gradient(135deg,#E3BE72,#C79A45)}
+.t-txt{background:linear-gradient(135deg,#8C97A8,#5D6675)}
+.t-oth{background:linear-gradient(135deg,#69707E,#4A505C)}
+
+.empty{text-align:center;padding:64px 24px;display:none}
+.empty p{font-size:14px;color:#9AA4B6;margin-bottom:8px}
+.empty span{font-size:11.5px;color:var(--tx3)}
+
+footer{flex:0 0 auto;margin:0 14px 14px;display:flex;gap:9px}
+footer button{flex:1;padding:14px 0;border:1px solid var(--line);border-radius:15px;
+  background:rgba(255,255,255,.06);color:var(--tx);
+  font-family:inherit;font-size:13px;font-weight:750;letter-spacing:.6px}
+footer button:active{transform:scale(.975);background:rgba(255,255,255,.12)}
+footer button.pri{border:0;background:linear-gradient(135deg,var(--p1),var(--p2));
+  color:#fff;box-shadow:0 10px 26px rgba(59,123,255,.32)}
+
+.sheet{position:fixed;inset:0;z-index:900;pointer-events:none}
+.sheet.on{pointer-events:auto}
+.sheet .bg{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .28s}
+.sheet.on .bg{opacity:1}
+.sheet .bd{position:absolute;left:0;right:0;bottom:0;transform:translateY(100%);
+  transition:transform .34s cubic-bezier(.2,.9,.25,1);
+  border-radius:26px 26px 0 0;padding:8px 0 22px;
+  background:rgba(26,30,39,.92);border-top:1px solid var(--line);
+  -webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .sheet .bd{background:#1A1E27}
+}
+.sheet.on .bd{transform:translateY(0)}
+.sheet .ttl{padding:14px 22px 6px;font-size:12px;color:var(--tx3);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet .opt{display:flex;align-items:center;gap:12px;padding:15px 22px;
+  font-size:14.5px;color:#DDE4EF}
+.sheet .opt:active{background:rgba(255,255,255,.07)}
+.sheet .opt.red{color:#FF7B7B}
+.sheet .opt .i{width:22px;text-align:center;font-size:15px;opacity:.8}
+
+#tst{position:fixed;left:50%;bottom:96px;transform:translate(-50%,14px);
+  max-width:82vw;padding:12px 20px;border-radius:14px;
+  background:rgba(26,30,40,.95);border:1px solid var(--line);color:var(--tx);
+  font-size:13px;text-align:center;opacity:0;pointer-events:none;
+  transition:opacity .22s,transform .22s;z-index:999;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#tst.on{opacity:1;transform:translate(-50%,0)}
+
+.gate{position:fixed;inset:0;z-index:1000;display:none;flex-direction:column;
+  align-items:center;justify-content:center;padding:0 34px;text-align:center;
+  background:#07080B}
+.gate.on{display:flex}
+.gate .ic{font-size:40px;opacity:.4;margin-bottom:22px}
+.gate h2{font-size:19px;font-weight:800;margin-bottom:12px;letter-spacing:.6px}
+.gate p{font-size:13px;color:var(--tx2);line-height:1.9;margin-bottom:28px}
+.gate button{padding:15px 40px;border:0;border-radius:15px;font-family:inherit;
+  font-size:15px;font-weight:750;color:#fff;letter-spacing:.8px;
+  background:linear-gradient(135deg,var(--p1),var(--p2));
+  box-shadow:0 12px 30px rgba(59,123,255,.36)}
+.gate button:active{transform:scale(.96)}
+.gate .note{font-size:11px;color:var(--tx3);margin-top:20px;line-height:1.8}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header class="glass">
+    <button class="up" id="up" disabled>‹</button>
+    <div class="pt" id="pt">内部存储</div>
+    <button class="rf" id="rf">⟳</button>
+  </header>
+
+  <div class="usage glass">
+    <div class="ubar"><i id="ub"></i></div>
+    <div class="utx"><span id="ul">—</span><span id="ur">—</span></div>
+  </div>
+
+  <div class="wrap" id="wrap">
+    <div id="list"></div>
+    <div class="empty" id="empty">
+      <p>这个文件夹是空的</p>
+      <span>或者没有读取权限</span>
+    </div>
+  </div>
+
+  <footer>
+    <button id="paste" style="display:none" class="pri">粘贴到这里</button>
+    <button id="newdir">＋ 新建文件夹</button>
+  </footer>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="bg" id="sheetBg"></div>
+  <div class="bd">
+    <div class="ttl" id="sheetTtl"></div>
+    <div id="sheetOpts"></div>
+  </div>
+</div>
+
+<div class="gate" id="gate">
+  <div class="ic">▤</div>
+  <h2>需要「所有文件访问」权限</h2>
+  <p>轻管理要浏览和管理你的存储空间，<br>需要你手动在系统设置里打开这个权限。<br><br>
+     它只读写文件，不联网、不上传。</p>
+  <button id="gateBtn">去开启</button>
+  <div class="note">开启后回到这里即可</div>
+</div>
+
+<div id="tst"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s);};
+var Na=window.Native||null;
+
+var cur=null;
+var items=[];
+var clip=null;
+
+function tst(m){
+  var t=$('#tst'); if(!t) return;
+  t.textContent=m; t.classList.add('on');
+  clearTimeout(t._h);
+  t._h=setTimeout(function(){ t.classList.remove('on'); },2200);
+}
+function esc(s){
+  return String(s).replace(/[&<>"]/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
+  });
+}
+function sz(n){
+  if(!n||n<0) return '—';
+  if(n<1024) return n+' B';
+  if(n<1048576) return (n/1024).toFixed(1)+' KB';
+  if(n<1073741824) return (n/1048576).toFixed(1)+' MB';
+  return (n/1073741824).toFixed(2)+' GB';
+}
+function dt(ts){
+  try{
+    var d=new Date(ts);
+    var p=function(x){ return (x<10?'0':'')+x; };
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+
+      ' '+p(d.getHours())+':'+p(d.getMinutes());
+  }catch(e){ return ''; }
+}
+function kind(name,isDir){
+  if(isDir) return ['t-dir','夹'];
+  var l=name.toLowerCase();
+  if(/\.(jpg|jpeg|png|webp|gif|bmp)$/.test(l)) return ['t-img','图'];
+  if(/\.(mp4|mkv|avi|mov|webm)$/.test(l)) return ['t-vid','视'];
+  if(/\.(mp3|flac|wav|ogg|m4a)$/.test(l)) return ['t-aud','音'];
+  if(/\.apk$/.test(l)) return ['t-apk','APK'];
+  if(/\.(zip|rar|7z|tar|gz)$/.test(l)) return ['t-zip','包'];
+  if(/\.(txt|log|md|json|xml|java|js|html|css|properties)$/.test(l)) return ['t-txt','文'];
+  return ['t-oth','●'];
+}
+
+function render(){
+  var box=$('#list'), emp=$('#empty');
+  box.innerHTML='';
+  if(!items.length){ emp.style.display='block'; }
+  else{
+    emp.style.display='none';
+    for(var i=0;i<items.length;i++){
+      (function(it){
+        var k=kind(it.n, it.d);
+        var d=document.createElement('div');
+        d.className='fi';
+        d.innerHTML=
+          '<div class="ic '+k[0]+'">'+k[1]+'</div>'+
+          '<div class="mn"><b>'+esc(it.n||'(无名称)')+'</b>'+
+            '<span>'+(it.d? (it.h?'隐藏文件夹':'文件夹') : dt(it.t))+'</span></div>'+
+          '<div class="sz">'+(it.d?'':sz(it.s))+'</div>';
+        d.onclick=function(){
+          if(it.d) go(it.p);
+          else if(Na) Na.open(it.p);
+        };
+        var lp=0;
+        d.addEventListener('touchstart',function(){ lp=Date.now(); });
+        d.addEventListener('touchend',function(){
+          if(Date.now()-lp>520){ try{ d.blur(); }catch(e){} menu(it); }
+        });
+        d.addEventListener('contextmenu',function(e){ e.preventDefault(); menu(it); return false; });
+        box.appendChild(d);
+      })(items[i]);
+    }
+  }
+  $('#up').disabled = !cur || cur===rootPath();
+  $('#pt').textContent = cur ? nicePath(cur) : '内部存储';
+}
+
+function nicePath(p){
+  var r=rootPath();
+  if(p===r) return '内部存储';
+  if(p.indexOf(r+'/')===0) return '内部存储/'+p.substring(r.length+1);
+  return p;
+}
+function rootPath(){ try{ return Na?Na.root():'/storage/emulated/0'; }catch(e){ return '/storage/emulated/0'; } }
+
+function go(path){
+  if(!Na) return;
+  var raw='';
+  try{ raw=Na.list(path||''); }catch(e){ raw=''; }
+  var j=null;
+  try{ j=JSON.parse(raw); }catch(e){ j=null; }
+  if(!j||j.error){ tst('无法读取这个目录'); return; }
+  cur=j.path; items=j.items||[];
+  render();
+  var w=$('#wrap'); if(w) w.scrollTop=0;
+  updatePaste();
+}
+
+function updStorage(){
+  if(!Na) return;
+  var s=null;
+  try{ s=JSON.parse(Na.storage()); }catch(e){}
+  if(!s||s.error) return;
+  var pct=Math.round(s.used/s.total*100);
+  $('#ub').style.width=pct+'%';
+  $('#ul').textContent='已用 '+sz(s.used)+' / '+sz(s.total);
+  $('#ur').textContent=pct+'%';
+}
+
+var sheet=$('#sheet');
+function closeSheet(){ if(sheet) sheet.classList.remove('on'); }
+$('#sheetBg').onclick=closeSheet;
+
+function menu(it){
+  $('#sheetTtl').textContent = it.n;
+  var box=$('#sheetOpts');
+  box.innerHTML='';
+  var opts=[];
+  if(!it.d) opts.push(['打开','▶',function(){ if(Na) Na.open(it.p); closeSheet(); }]);
+  else opts.push(['进入','→',function(){ go(it.p); closeSheet(); }]);
+  opts.push(['复制','⧉',function(){ clip={p:it.p,n:it.n,m:'copy'}; closeSheet(); updatePaste(); tst('已复制，去目标文件夹粘贴'); }]);
+  opts.push(['移动到…','✂',function(){ clip={p:it.p,n:it.n,m:'move'}; closeSheet(); updatePaste(); tst('已剪切，去目标文件夹粘贴'); }]);
+  opts.push(['重命名','✎',function(){
+    closeSheet();
+    var nn=prompt('新名称', it.n);
+    if(nn&&nn!==it.n){
+      var ok=false; try{ ok=Na.rename(it.p,nn); }catch(e){}
+      tst(ok?'已重命名':'改名失败'); if(ok) go(cur);
+    }
+  }]);
+  opts.push(['详情','ⓘ',function(){
+    closeSheet();
+    var dd=null; try{ dd=JSON.parse(Na.detail(it.p)); }catch(e){}
+    if(!dd||dd.error){ tst('读取失败'); return; }
+    alert(dd.n+'\n\n路径：'+dd.p+'\n'+(dd.d?('项目数：'+(dd.cnt||0)+'\n'):'')+
+      '大小：'+sz(dd.sz)+'\n修改：'+dt(dd.t)+
+      '\n可读：'+(dd.r?'是':'否')+'\n可写：'+(dd.w?'是':'否'));
+  }]);
+  opts.push(['删除','🗑',function(){
+    closeSheet();
+    if(!confirm('删除「'+it.n+'」？\n'+(it.d?'文件夹会连同里面所有内容一起删掉。':''))) return;
+    var ok=false; try{ ok=Na.del(it.p); }catch(e){}
+    tst(ok?'已删除':'删除失败');
+    if(ok) go(cur);
+  },true]);
+
+  for(var i=0;i<opts.length;i++){
+    (function(o){
+      var d=document.createElement('div');
+      d.className='opt'+(o[3]?' red':'');
+      d.innerHTML='<span class="i">'+o[1]+'</span><span>'+o[0]+'</span>';
+      d.onclick=o[2];
+      box.appendChild(d);
+    })(opts[i]);
+  }
+  sheet.classList.add('on');
+}
+
+function updatePaste(){
+  var b=$('#paste');
+  if(!b) return;
+  var show = !!clip && clip.p && cur && cur!==clip.p && cur!==dirOf(clip.p);
+  b.style.display = show ? 'block' : 'none';
+  if(show) b.textContent = (clip.m==='move'?'移动':'复制')+'「'+clip.n+'」到这里';
+}
+function dirOf(p){ var i=p.lastIndexOf('/'); return i>0?p.substring(0,i):p; }
+
+$('#paste').onclick=function(){
+  if(!clip||!Na) return;
+  var ok=false;
+  try{ ok = clip.m==='move' ? Na.moveTo(clip.p, cur) : Na.copyTo(clip.p, cur); }catch(e){}
+  tst(ok?(clip.m==='move'?'已移动':'已复制'):'操作失败');
+  if(ok) clip=null;
+  updatePaste(); go(cur);
+};
+
+$('#up').onclick=function(){
+  if(!cur) return;
+  var p=dirOf(cur);
+  go(p===cur?cur:p);
+};
+$('#rf').onclick=function(){ go(cur); updStorage(); };
+$('#newdir').onclick=function(){
+  var n=prompt('文件夹名称','新建文件夹');
+  if(!n) return;
+  var ok=false; try{ ok=Na.mkdir(cur,n); }catch(e){}
+  tst(ok?'已创建':'创建失败'); if(ok) go(cur);
+};
+
+window.__back=function(){
+  var r=rootPath();
+  if(cur && cur!==r){
+    var p=dirOf(cur);
+    go(p===cur?r:p);
+  }else{
+    if(Na&&Na.exit) Na.exit();
+  }
+};
+window.__perm=function(){
+  if(Na&&Na.hasPerm()){ $('#gate').classList.remove('on'); go(''); }
+};
+
+$('#gateBtn').onclick=function(){ if(Na) Na.askPerm(); };
+
+function boot(){
+  if(!Na){ tst('Native 未就绪'); return; }
+  var ok=false;
+  try{ ok=Na.hasPerm(); }catch(e){}
+  if(!ok){ $('#gate').classList.add('on'); return; }
+  $('#gate').classList.remove('on');
+  go('');
+  updStorage();
+}
+
+setTimeout(boot,260);
+})();
+</script>
+</body>
+</html>
